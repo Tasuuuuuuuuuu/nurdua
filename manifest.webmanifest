@@ -1,0 +1,14 @@
+{
+  "name": "নূর দোয়া",
+  "short_name": "নূর দোয়া",
+  "description": "যেকোনো দোয়ার অর্থ জানুন সহজে",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F3F8F2",
+  "theme_color": "#2F6B3F",
+  "lang": "bn",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
