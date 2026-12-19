@@ -158,7 +158,8 @@
       '<fieldset class="langsw"><legend>ভয়েসের ভাষা</legend>' +
       [["bn-BD", "বাংলা"], ["ar-SA", "আরবি"], ["en-US", "English"]].map(function (l) {
         return '<label><input type="radio" name="vlang" value="' + l[0] + '"' + (voiceLang() === l[0] ? " checked" : "") + '> ' + l[1] + '</label>';
-      }).join("") + '</fieldset>';
+      }).join("") + '</fieldset>' +
+      '<p class="hint">মাইক না চললে ফোনের কীবোর্ডের মাইক বোতাম চেপে বলুন, লেখা এই বক্সেই উঠবে।</p>';
   }
 
   function voiceLang() { return store("nd-vlang") || "bn-BD"; }
@@ -179,7 +180,7 @@
     });
 
     // ── ভয়েস টাইপিং: যা বলবেন তা সাথে সাথে লেখা উঠবে (ডিফল্ট বাংলা) ──
-    var mic = document.getElementById("micBtn"), rec = null, listening = false, finalText = "", gotAny = false;
+    var micWatch, mic = document.getElementById("micBtn"), rec = null, listening = false, finalText = "", gotAny = false;
     mic.addEventListener("click", function () {
       if (!SR) { setStatus("এই ব্রাউজারে ভয়েস টাইপিং নেই। Chrome (ফোন বা কম্পিউটার) বা Edge ব্যবহার করুন, অথবা লিখে খুঁজুন।"); return; }
       if (listening && rec) { rec.stop(); return; }
@@ -187,7 +188,18 @@
       rec = new SR();
       rec.lang = lang; rec.interimResults = true; rec.maxAlternatives = 1; rec.continuous = false;
       finalText = ""; gotAny = false; input.value = "";
-      rec.onstart = function () { listening = true; mic.setAttribute("aria-pressed", "true"); mic.setAttribute("aria-label", "বন্ধ করুন"); setStatus("শুনছি… এখন বলুন (" + (lang === "bn-BD" ? "বাংলা" : lang === "ar-SA" ? "আরবি" : "English") + ")। শেষ হলে মাইক আবার চাপুন।"); };
+      var started = false;
+      clearTimeout(micWatch);
+      micWatch = setTimeout(function () {
+        if (started) return;
+        try { rec.abort(); } catch (e) {}
+        listening = false; mic.setAttribute("aria-pressed", "false");
+        setStatus("ভয়েস টাইপিং চালু হয়নি। এই ব্রাউজার (যেমন Brave, Firefox বা অ্যাপের ভেতরের ব্রাউজার) এটি সমর্থন নাও করতে পারে, অথবা মাইক্রোফোনের অনুমতি বন্ধ আছে। সাইটটি Google Chrome-এ খুলুন, অথবা কীবোর্ডের মাইক বোতাম চেপে বললেও এই বক্সে লেখা উঠবে।");
+      }, 4500);
+      rec.onaudiostart = function () { started = true; };
+      rec.onspeechstart = function () { started = true; setStatus("আপনার কথা শুনতে পাচ্ছি…"); };
+      rec.onstart = function () {
+        started = true; form.classList.add("listening"); listening = true; mic.setAttribute("aria-pressed", "true"); mic.setAttribute("aria-label", "বন্ধ করুন"); setStatus("শুনছি… এখন বলুন (" + (lang === "bn-BD" ? "বাংলা" : lang === "ar-SA" ? "আরবি" : "English") + ")। শেষ হলে মাইক আবার চাপুন।"); };
       rec.onresult = function (ev) {
         var fin = "", interim = "";
         for (var i = 0; i < ev.results.length; i++) {
@@ -197,6 +209,7 @@
         input.value = (fin + " " + interim).trim();
       };
       rec.onerror = function (ev) {
+        started = true; clearTimeout(micWatch); form.classList.remove("listening");
         var m = {
           "not-allowed": "মাইক্রোফোনের অনুমতি দিন (ব্রাউজারের ঠিকানার পাশের তালা চিহ্ন থেকে)।",
           "service-not-allowed": "এই ব্রাউজারে ভয়েস টাইপিং চালু নেই। Chrome ব্যবহার করুন।",
@@ -209,6 +222,7 @@
         setStatus(m === undefined ? "ভয়েস চিনতে সমস্যা হয়েছে (" + ev.error + ")। লিখে খুঁজুন।" : m);
       };
       rec.onend = function () {
+        started = true; clearTimeout(micWatch); form.classList.remove("listening");
         listening = false; mic.setAttribute("aria-pressed", "false"); mic.setAttribute("aria-label", "ভয়েসে বলুন");
         var t = input.value.trim();
         if (t) { setStatus("শোনা গেছে: " + t); location.hash = "#/s/" + encodeURIComponent(t); }
@@ -263,7 +277,8 @@
       { c: toCanvas(function (v) { return v; }, 0), psm: "6" },
       { c: toCanvas(function (v) { return v; }, 40), psm: "6" },
       { c: toCanvas(function (v) { return v; }, 0), psm: "4" },
-      { c: toCanvas(function (v) { return v > thr ? 255 : 0; }, 40), psm: "6" }
+      { c: toCanvas(function (v) { return v > thr ? 255 : 0; }, 40), psm: "6" },
+      { c: (function () { var b = toCanvas(function (v) { return v; }, 40), o = document.createElement("canvas"); o.width = b.width; o.height = b.height; var x = o.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, o.width, o.height); if ("filter" in x) x.filter = "blur(2px)"; x.drawImage(b, 0, 0); return o; })(), psm: "6" }
     ];
   }
 
@@ -271,16 +286,19 @@
 
   function readImage(f, input) {
     setStatus("ছবি প্রস্তুত করা হচ্ছে…");
-    var bmpP = window.createImageBitmap ? createImageBitmap(f) : Promise.reject(new Error("nobitmap"));
+    var stage = "image";
+    var bmpP = (window.createImageBitmap ? createImageBitmap(f) : Promise.reject(new Error("nobitmap")));
     var worker = null, passes, results = [];
-    Promise.all([bmpP, loadOCR()]).then(function (arr) {
+    bmpP.catch(function () {});
+    Promise.all([bmpP, (stage = "script", loadOCR())]).then(function (arr) {
+      stage = "lang";
       passes = prepVariants(arr[0]);
       setStatus("ছবি থেকে আরবি পড়া হচ্ছে… (প্রথমবার ভাষার ফাইল নামাতে ১–২ মিনিট লাগতে পারে, ইন্টারনেট লাগবে)");
       var T = arr[1];
       return T.createWorker("ara", 1, { langPath: "https://cdn.jsdelivr.net/npm/@tesseract.js-data/ara/4.0.0_best_int" })
         .catch(function () { return T.createWorker("ara"); });
     }).then(function (w) {
-      worker = w;
+      worker = w; stage = "read";
       var chain = Promise.resolve();
       passes.forEach(function (p, i) {
         chain = chain.then(function () {
@@ -306,16 +324,16 @@
       });
       var ranked = Object.keys(sum).map(function (id) { return { d: BYID[id], score: best[id], sum: sum[id] }; }).sort(function (a, b) { return b.sum - a.sum; });
       var shown = bestText.length > 160 ? bestText.slice(0, 160) + "…" : bestText;
-      input.value = shown;
       if (!ranked.length || ranked[0].score < 0.28) {
-        setStatus("ছবি থেকে পড়া লেখা: \u201c" + shown + "\u201d। এর সাথে নিশ্চিত কোনো দোয়া মেলেনি। ছবি আরও স্পষ্ট করে তুলুন বা লেখাটি ঠিক করে খুঁজুন।");
+        setStatus("ছবি থেকে আরবি পড়া গেছে, কিন্তু নিশ্চিত কোনো দোয়ার সাথে মেলেনি। ছবিটি আরও স্পষ্ট করে (শুধু আরবি অংশ কেটে, সোজা করে) তুলে আবার দিন, অথবা দোয়ার প্রথম কয়েকটি শব্দ লিখে বা বলে খুঁজুন।");
         return;
       }
-      OCR = { q: shown, ranked: ranked };
-      location.hash = "#/s/" + encodeURIComponent(shown);
+      OCR = { q: "ছবি থেকে পড়া", text: shown, ranked: ranked };
+      location.hash = "#/s/" + encodeURIComponent(OCR.q);
     }).catch(function (e) {
       if (worker) { try { worker.terminate(); } catch (x) {} }
-      setStatus("ছবি থেকে পড়া যায়নি। ইন্টারনেট সংযোগ দেখুন, অথবা আয়াত/দোয়া লিখে বা বলে খুঁজুন।");
+      var why = { image: "ছবিটি খোলা যায়নি (সাধারণ JPG/PNG ছবি দিন)।", script: "ছবি পড়ার টুল নামানো যায়নি, ইন্টারনেট সংযোগ দেখুন।", lang: "আরবি ভাষার ফাইল নামানো যায়নি, ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।", read: "ছবি পড়তে গিয়ে সমস্যা হয়েছে, আবার চেষ্টা করুন।" }[stage];
+      setStatus((why || "ছবি থেকে পড়া যায়নি।") + " ততক্ষণ আয়াত/দোয়া লিখে বা বলে খুঁজতে পারেন।");
     });
   }
 
@@ -337,7 +355,7 @@
       '<p class="kicker">কুরআন · হাদিস · দোয়া ও তাসবিহ</p>' +
       '<h1>যেকোনো দোয়ার অর্থ জানুন সহজে</h1>' +
       '<p class="lead">আরবিতে বা উচ্চারণ করে লিখুন, মুখে বলুন বা ছবি তুলুন। ভুল হলেও সমস্যা নেই, আমরা সবচেয়ে কাছের দোয়াটি খুঁজে দেব।</p>' +
-      searchFormHTML(q) +
+      searchFormHTML(OCR && OCR.q === q ? "" : q) +
       '<div class="chips"><span>যেমন:</span>' + CHIPS.map(function (c) { return '<a class="chip" href="#/s/' + encodeURIComponent(c[1]) + '">' + esc(c[0]) + "</a>"; }).join("") + '</div>' +
       '</div></section><section class="result" id="res"><div class="wrap" id="resin"></div></section>';
     main.innerHTML = html;
@@ -354,8 +372,8 @@
       } else {
         var pct = Math.round(top.score * 100);
         var label = top.score >= 0.85 ? "খুব ভালো মিল" : "সম্ভাব্য মিল";
-        box.innerHTML = '<div class="you"><p>' + (ocrMode ? "ছবি থেকে পড়া লেখা" : "আপনি লিখেছেন") + ': <b>' + esc(q.length > 120 ? q.slice(0, 120) + "…" : q) + '</b></p><span class="match">' + label + (ocrMode ? "" : " · " + bn(pct) + "%") + '</span></div>' +
-          (ocrMode ? '<p class="status">ছবি থেকে পড়া লেখায় ভুল থাকতে পারে (বিশেষ করে হরকত)। তাই সবচেয়ে কাছের দোয়াটি দেখানো হচ্ছে, মূল ছবির সাথে মিলিয়ে নিন।</p>' : "") +
+        box.innerHTML = '<div class="you"><p>' + (ocrMode ? "ছবির আরবি লেখা থেকে খোঁজা হয়েছে" : 'আপনি লিখেছেন: <b>' + esc(q.length > 120 ? q.slice(0, 120) + "…" : q) + '</b>') + '</p><span class="match">' + label + (ocrMode ? "" : " · " + bn(pct) + "%") + '</span></div>' +
+          (ocrMode ? '<p class="status">ছবির আরবি পুরোপুরি নির্ভুল পড়া যায় না (বিশেষ করে হরকত), তাই সবচেয়ে কাছের দোয়াটি দেখানো হচ্ছে। মূল ছবির সাথে মিলিয়ে নিন।</p><details class="raw"><summary>ছবি থেকে যা পড়া গেছে দেখুন</summary><p dir="auto" class="ar">' + esc(OCR.text) + '</p></details>' : "") +
           '<h2 class="ask">আপনি কি এই দোয়াটির কথাই বলছেন?</h2>' + cardHTML(top.d) +
           (function () {
             var more = r.slice(1, 4).filter(function (x) { return x.score >= (ocrMode ? 0.28 : 0.4); });
