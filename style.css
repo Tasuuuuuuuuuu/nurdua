@@ -25,7 +25,7 @@ button { font: inherit; }
 .skip { position: absolute; left: -9999px; top: 8px; background: var(--surface); color: var(--text); padding: 8px 14px; border-radius: 8px; z-index: 100; }
 .skip:focus { left: 8px; }
 .wrap { width: 100%; max-width: 1160px; margin: 0 auto; padding: 0 20px; }
-.ar { font-family: "Amiri", "Scheherazade New", "Noto Naskh Arabic", "Traditional Arabic", "Geeza Pro", serif; }
+.ar { font-family: "Scheherazade New", "Noto Naskh Arabic", "Amiri", "Traditional Arabic", "Geeza Pro", serif; }
 
 /* হেডার */
 .top { background: var(--primary); color: var(--on-primary); position: sticky; top: 0; z-index: 20; }
@@ -58,8 +58,10 @@ h1 { font-size: clamp(30px, 5vw, 48px); line-height: 1.25; margin: 0 0 12px; fon
 .chips > span { color: var(--muted); font-size: 16px; }
 .chip { border: 1px solid var(--line); background: var(--surface); color: var(--text); text-decoration: none; border-radius: 999px; padding: 0 16px; font-size: 16px; min-height: 44px; display: inline-flex; align-items: center; cursor: pointer; }
 .chip:hover { border-color: var(--primary); }
-.langsw { display: inline-flex; gap: 6px; margin-top: 8px; font-size: 14.5px; color: var(--muted); align-items: center; justify-content: center; flex-wrap: wrap; }
-.langsw select { font: inherit; background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; min-height: 36px; }
+.langsw { border: 0; margin: 10px auto 0; padding: 0; display: flex; gap: 8px; align-items: center; justify-content: center; flex-wrap: wrap; font-size: 15px; color: var(--muted); }
+.langsw legend { float: left; padding: 0 8px 0 0; line-height: 44px; }
+.langsw label { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); background: var(--surface); color: var(--text); border-radius: 999px; cursor: pointer; }
+.langsw label:has(input:checked) { border-color: var(--primary); background: var(--soft); font-weight: 600; }
 
 /* ফলাফল */
 .result { padding: 20px 0 48px; }
@@ -74,10 +76,10 @@ h1 { font-size: clamp(30px, 5vw, 48px); line-height: 1.25; margin: 0 0 12px; fon
 .tag { background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 4px 14px; font-size: 15px; }
 .tag.ok { background: var(--primary); color: var(--on-primary); border-color: var(--primary); font-weight: 600; }
 .card-b { padding: 28px; }
-.ar-full { font-family: "Amiri", "Scheherazade New", "Noto Naskh Arabic", "Traditional Arabic", serif; font-size: clamp(30px, 4.6vw, 50px); line-height: 1.9; text-align: center; margin: 0 0 18px; }
+.ar-full { font-family: "Scheherazade New", "Noto Naskh Arabic", "Amiri", "Traditional Arabic", serif; font-size: clamp(32px, 4.8vw, 54px); font-weight: 600; line-height: 2.2; text-align: center; margin: 0 0 18px; padding: 6px 0; text-rendering: optimizeLegibility; }
 .words { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-bottom: 24px; direction: rtl; }
 .w { min-width: 110px; max-width: 300px; text-align: center; padding: 12px 16px; background: var(--bg); border-bottom: 3px solid var(--accent); border-radius: 12px 12px 0 0; }
-.w .a { font-family: "Amiri", "Scheherazade New", "Noto Naskh Arabic", serif; font-size: 30px; line-height: 1.6; display: block; }
+.w .a { font-weight: 600; padding-top: 6px; font-family: "Scheherazade New", "Noto Naskh Arabic", "Amiri", serif; font-size: 34px; line-height: 2; display: block; }
 .w .b { font-size: 15.5px; color: var(--muted); display: block; margin-top: 2px; direction: ltr; line-height: 1.45; }
 .pl { font-size: 14px; font-weight: 600; color: var(--primary); margin: 0 0 4px; }
 .tr { background: var(--bg); border-radius: 16px; padding: 18px 22px; margin-bottom: 14px; }
@@ -96,7 +98,7 @@ h1 { font-size: clamp(30px, 5vw, 48px); line-height: 1.25; margin: 0 0 12px; fon
 .og { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .oc { display: block; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 20px; text-decoration: none; color: var(--text); }
 .oc:hover { border-color: var(--primary); }
-.oc .ao { font-family: "Amiri", "Scheherazade New", "Noto Naskh Arabic", serif; font-size: 26px; line-height: 1.8; text-align: right; margin: 0 0 4px; overflow-wrap: anywhere; }
+.oc .ao { font-weight: 600; font-family: "Scheherazade New", "Noto Naskh Arabic", "Amiri", serif; font-size: 28px; line-height: 2.1; text-align: right; margin: 0 0 4px; overflow-wrap: anywhere; }
 .oc .n { font-weight: 600; font-size: 18px; margin: 0; }
 .oc .s { color: var(--muted); font-size: 15px; margin: 2px 0 0; }
 .empty { background: var(--surface); border: 1px dashed var(--line); border-radius: 16px; padding: 28px; text-align: center; color: var(--muted); }
@@ -114,7 +116,7 @@ h1 { font-size: clamp(30px, 5vw, 48px); line-height: 1.25; margin: 0 0 12px; fon
 .step::before { counter-increment: s; content: counter(s, bengali); width: 44px; height: 44px; border-radius: 50%; background: var(--soft); color: var(--primary); font-weight: 700; display: flex; align-items: center; justify-content: center; grid-row: span 3; }
 .step h3 { margin: 0; font-size: 19px; }
 .step .when { color: var(--muted); font-size: 15px; margin: 0; }
-.step .ar-line { font-family: "Amiri", "Scheherazade New", "Noto Naskh Arabic", serif; font-size: 28px; line-height: 1.9; text-align: right; margin: 0; overflow-wrap: anywhere; }
+.step .ar-line { font-weight: 600; font-family: "Scheherazade New", "Noto Naskh Arabic", "Amiri", serif; font-size: 30px; line-height: 2.1; text-align: right; margin: 0; overflow-wrap: anywhere; }
 .step .tr-line { margin: 0; color: var(--text); font-size: 16.5px; }
 .step a.more { font-size: 15px; }
 

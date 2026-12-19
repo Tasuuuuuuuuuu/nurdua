@@ -1,5 +1,5 @@
 /* নূর দোয়া — অফলাইন সাপোর্ট */
-var VERSION = "nd-v1";
+var VERSION = "nd-v2";
 var CORE = ["./", "index.html", "style.css", "app.js", "data.js", "data2.js", "search.js", "icon.svg", "manifest.webmanifest"];
 
 self.addEventListener("install", function (e) {
@@ -15,6 +15,17 @@ self.addEventListener("fetch", function (e) {
   var req = e.request;
   if (req.method !== "GET") return;
   var url = new URL(req.url);
+  // ফন্ট: প্রথমবার নামার পর ক্যাশ থেকে (অফলাইনেও আরবি ফন্ট থাকবে)
+  if (url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com") {
+    e.respondWith(caches.match(req).then(function (hit) {
+      return hit || fetch(req).then(function (res) {
+        var copy = res.clone();
+        caches.open(VERSION).then(function (c) { c.put(req, copy); });
+        return res;
+      });
+    }));
+    return;
+  }
   if (url.origin !== location.origin) return;
   e.respondWith(
     fetch(req).then(function (res) {

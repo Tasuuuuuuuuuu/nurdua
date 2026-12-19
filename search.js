@@ -108,6 +108,17 @@
     return counted ? hit / counted : 0;
   }
 
+  // OCR বা ভয়েসে অক্ষর ভুল হলে: দ্বি-গ্রাম dice (দৈর্ঘ্য কাছাকাছি হলে ভালো কাজ করে)
+  function simLenient(q, t) {
+    q = noSpace(q); t = noSpace(t);
+    if (q.length < 6 || t.length < 4) return 0;
+    var a = grams(q, 2), b = grams(t, 2);
+    var inter = overlap(a, b);
+    var dice = (a.n + b.n) ? (2 * inter) / (a.n + b.n) : 0;
+    var lenRatio = Math.min(q.length, t.length) / Math.max(q.length, t.length);
+    return Math.max(0, (dice - 0.25)) * 1.2 * (0.5 + 0.5 * lenRatio);
+  }
+
   function buildIndex(duas) {
     return duas.map(function (d) {
       var titleSk = skeleton(d.title);
@@ -127,7 +138,8 @@
     return kept.join(" ");
   }
 
-  function search(index, query, limit) {
+  function search(index, query, limit, opts) {
+    var lenient = !!(opts && opts.lenient);
     query = clean((query || "").trim());
     if (!query) return [];
     var qSk = skeleton(query);
@@ -138,6 +150,7 @@
         simSkeleton(qSk, e.tlSk),
         simSkeleton(qSk, e.titleSk)
       );
+      if (lenient) phon = Math.max(phon, simLenient(qSk, e.arSk), simLenient(qSk, e.tlSk));
       var kwBest = 0;
       for (var i = 0; i < e.kwSk.length; i++) kwBest = Math.max(kwBest, simSkeleton(qSk, e.kwSk[i]) * 0.97);
       var desc = Math.max(descScore(qWords, e.descWords), descScore(qWords, e.descWords2) * 0.75);
