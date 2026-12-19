@@ -77,9 +77,7 @@
   function catName(id) { var c = CATS.filter(function (x) { return x.id === id; })[0]; return c ? c.name : ""; }
 
   function cardHTML(d) {
-    var words = d.parts.map(function (p) {
-      return '<div class="w"><span class="a" lang="ar">' + esc(p[0]) + '</span><span class="b" lang="bn">' + esc(p[1]) + "</span></div>";
-    }).join("");
+    var words = wordGrid(d);
     var saved = isSaved(d.id);
     return '' +
       '<article class="card" data-id="' + esc(d.id) + '">' +
@@ -350,6 +348,52 @@
   // ── পাতা ─────────────────────────────────────────────
   var CHIPS = [["ঘুমের দোয়া", "ঘুমের দোয়া"], ["রুকুর তাসবিহ", "রুকুর তাসবিহ"], ["সানা", "সানা"], ["সূরা ইখলাস", "সূরা ইখলাস"], ["খাওয়ার দোয়া", "খাওয়ার দোয়া"], ["দুশ্চিন্তার দোয়া", "দুশ্চিন্তা"]];
 
+  // ── শব্দে শব্দে অর্থ ─────────────────────────────────
+  function wordGrid(d) {
+    var toks = d.ar.split(/\s+/).filter(function (t) { return t && !/^[۝۞]+$/.test(t); });
+    var ok = toks.every(function (t) { return window.WORDS.find(t); });
+    if (!ok) {
+      return d.parts.map(function (p) {
+        return '<div class="w"><span class="a" lang="ar">' + esc(p[0]) + '</span><span class="b" lang="bn">' + esc(p[1]) + "</span></div>";
+      }).join("");
+    }
+    return toks.map(function (t) {
+      var e = window.WORDS.find(t);
+      return '<a class="w" href="#/w/' + encodeURIComponent(e.key) + '" title="মূল ধাতু ও এই শব্দ আছে এমন দোয়া দেখুন"><span class="a" lang="ar">' + esc(t) + '</span><span class="b" lang="bn">' + esc(e.bn) + "</span></a>";
+    }).join("");
+  }
+
+  function hasWord(d, e) {
+    return d.ar.split(/\s+/).some(function (t) { var f = window.WORDS.find(t); return f && f.key === e.key; });
+  }
+  function hasRoot(d, root) {
+    return d.ar.split(/\s+/).some(function (t) { var f = window.WORDS.find(t); return f && f.root === root; });
+  }
+  function wordLine(d, e) {
+    var ar = d.ar.split(/\s+/).map(function (t) {
+      var f = window.WORDS.find(t);
+      return f && f.key === e.key ? '<mark class="hl">' + esc(t) + "</mark>" : esc(t);
+    }).join(" ");
+    return '<a class="oc wd" href="#/d/' + esc(d.id) + '"><p class="ao" dir="rtl" lang="ar">' + ar + '</p><p class="n">' + esc(d.title) + '</p><p class="s">' + esc(d.tr.length > 140 ? d.tr.slice(0, 140) + "…" : d.tr) + '</p></a>';
+  }
+  function wordBlock(e, full) {
+    var inW = DUAS.filter(function (d) { return hasWord(d, e); });
+    var rel = window.WORDS.sameRoot(e);
+    var other = e.root ? DUAS.filter(function (d) { return !inW.some(function (x) { return x.id === d.id; }) && hasRoot(d, e.root); }) : [];
+    var h = '<article class="wcard"><div class="wtop"><p class="wa" dir="rtl" lang="ar">' + esc(e.ar) + '</p><div><p class="wb">' + esc(e.bn) + '</p><p class="we" lang="en">' + esc(e.en) + '</p></div></div>';
+    if (e.root) h += '<p class="wr"><b>মূল ধাতু:</b> <span dir="rtl" lang="ar">' + esc(e.root) + '</span> <span class="small">(' + esc(e.rb) + ')</span></p>';
+    if (rel.length) h += '<p class="wr"><b>একই ধাতুর অন্য শব্দ:</b> ' + rel.map(function (x) { return '<a class="rl" href="#/w/' + encodeURIComponent(x.key) + '"><span dir="rtl" lang="ar">' + esc(x.ar) + '</span> · ' + esc(x.bn) + '</a>'; }).join("") + '</p>';
+    h += '<h3 class="wh">এই শব্দ আছে যেসব দোয়ায় (' + bn(inW.length) + 'টি)</h3><div class="og">' + (inW.length ? inW.map(function (d) { return wordLine(d, e); }).join("") : '<p class="small">এখনও কোনো দোয়ায় নেই।</p>') + '</div>';
+    if (other.length && full) h += '<h3 class="wh">একই ধাতুর অন্য রূপে আছে (' + bn(other.length) + 'টি)</h3><div class="og">' + other.map(function (d) { return miniHTML(d); }).join("") + '</div>';
+    return h + '</article>';
+  }
+  function viewWord(key) {
+    key = decodeURIComponent(key);
+    var e = window.WORDS.map[key];
+    if (!e) { main.innerHTML = '<div class="wrap page"><div class="empty"><b>শব্দটি পাওয়া যায়নি</b><a href="#/">হোমে ফিরুন</a></div></div>'; return; }
+    main.innerHTML = '<div class="wrap page"><p><a href="javascript:history.back()">← ফিরে যান</a></p>' + wordBlock(e, true) + '</div>';
+  }
+
   function viewHome(q) {
     var html = '<section class="hero"><div class="wrap">' +
       '<p class="kicker">কুরআন · হাদিস · দোয়া ও তাসবিহ</p>' +
@@ -363,9 +407,13 @@
     var box = document.getElementById("resin");
     if (q) {
       var ocrMode = !!(OCR && OCR.q === q);
+      var wordHits = ocrMode ? [] : window.WORDS.search(q);
+      var wordHTML = wordHits.length ? '<div class="wsec"><h2 class="ask">শব্দের অর্থ</h2>' + wordHits.slice(0, 3).map(function (e) { return wordBlock(e, false); }).join("") + (wordHits.length > 3 ? '<div class="others"><h3>এই ধরনের আরও শব্দ</h3><div class="og">' + wordHits.slice(3).map(function (e) { return '<a class="oc" href="#/w/' + encodeURIComponent(e.key) + '"><p class="ao" dir="rtl" lang="ar">' + esc(e.ar) + '</p><p class="n">' + esc(e.bn) + '</p></a>'; }).join("") + '</div></div>' : "") + '</div>' : "";
       var r = ocrMode ? OCR.ranked.slice(0, 4) : window.NDSearch.search(INDEX, q, 4);
       var top = r[0];
-      if (!top || top.score < (ocrMode ? 0.28 : 0.5)) {
+      if (wordHits.length && (!top || top.score < 0.5)) {
+        box.innerHTML = wordHTML;
+      } else if (!top || top.score < (ocrMode ? 0.28 : 0.5)) {
         var near = r.filter(function (x) { return x.score >= 0.35; });
         box.innerHTML = '<div class="empty"><b>মিলের মতো কোনো দোয়া পাওয়া যায়নি</b>লেখাটি আরবিতে, বাংলা উচ্চারণে বা সহজ বর্ণনায় (যেমন "ঘুমের দোয়া") আবার লিখে দেখুন। অথবা <a href="#/browse">সব দোয়ার তালিকা</a> দেখুন। আমরা অনুমানে কোনো উত্তর দিই না।</div>' +
           (near.length ? '<div class="others"><h3>দূরের সম্ভাব্য কিছু, তবে নিশ্চিত নয়</h3><div class="og">' + near.map(function (x) { return miniHTML(x.d, "মিল " + bn(Math.round(x.score * 100)) + "%"); }).join("") + '</div></div>' : "");
@@ -374,7 +422,7 @@
         var label = top.score >= 0.85 ? "খুব ভালো মিল" : "সম্ভাব্য মিল";
         box.innerHTML = '<div class="you"><p>' + (ocrMode ? "ছবির আরবি লেখা থেকে খোঁজা হয়েছে" : 'আপনি লিখেছেন: <b>' + esc(q.length > 120 ? q.slice(0, 120) + "…" : q) + '</b>') + '</p><span class="match">' + label + (ocrMode ? "" : " · " + bn(pct) + "%") + '</span></div>' +
           (ocrMode ? '<p class="status">ছবির আরবি পুরোপুরি নির্ভুল পড়া যায় না (বিশেষ করে হরকত), তাই সবচেয়ে কাছের দোয়াটি দেখানো হচ্ছে। মূল ছবির সাথে মিলিয়ে নিন।</p><details class="raw"><summary>ছবি থেকে যা পড়া গেছে দেখুন</summary><p dir="auto" class="ar">' + esc(OCR.text) + '</p></details>' : "") +
-          '<h2 class="ask">আপনি কি এই দোয়াটির কথাই বলছেন?</h2>' + cardHTML(top.d) +
+          wordHTML + '<h2 class="ask">আপনি কি এই দোয়াটির কথাই বলছেন?</h2>' + cardHTML(top.d) +
           (function () {
             var more = r.slice(1, 4).filter(function (x) { return x.score >= (ocrMode ? 0.28 : 0.4); });
             return more.length ? '<div class="others"><h3>এটা না হলে, এগুলো দেখুন</h3><div class="og">' + more.map(function (x) { return miniHTML(x.d, ocrMode ? "" : "মিল " + bn(Math.round(x.score * 100)) + "%"); }).join("") + '</div></div>' : "";
@@ -472,6 +520,7 @@
     var cur = name;
     if (name === "s") { cur = "home"; viewHome(decodeURIComponent(arg)); }
     else if (name === "d") { cur = "browse"; viewDetail(arg); }
+    else if (name === "w") { cur = "home"; viewWord(arg); }
     else if (name === "browse") viewBrowse();
     else if (name === "namaz") viewNamaz();
     else if (name === "saved") viewSaved();
