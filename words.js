@@ -95,7 +95,7 @@
 "السموت|আসমানসমূহ|the heavens|س-م-و|উঁচু হওয়া, আকাশ",
 "وما|এবং যা|and whatever||",
 "الأرض|পৃথিবী|the earth|أ-ر-ض|জমিন, পৃথিবী",
-"ذا|এই (\"কে আছে এমন\" বাক্যের অংশ)|this (in \"who is it that\")||",
+"ذا|অধিকারী (যেমন: মহিমার অধিকারী); \"কে আছে এমন\" বাক্যে: এই|owner of; (in \"who is it that\": this)||",
 "يشفع|সুপারিশ করে|intercedes|ش-ف-ع|জোড় করা, সুপারিশ করা",
 "عنده|তাঁর কাছে|with Him||",
 "بإذنه|তাঁর অনুমতিতে|by His permission|أ-ذ-ن|অনুমতি দেওয়া",
@@ -316,6 +316,16 @@
     MAP[e.key] = e; LIST.push(e);
     var l = lk(p[0]); (LOOSE[l] = LOOSE[l] || []).push(e);
   });
+  function add(lines) {
+    lines.forEach(function (ln) {
+      var p = ln.split("|");
+      if (p.length < 5) throw new Error("bad word line: " + ln);
+      var e = { ar: p[0], bn: p[1], en: p[2], root: p[3] || "", rb: p[4] || "", key: nk(p[0]) };
+      if (MAP[e.key]) return;
+      MAP[e.key] = e; LIST.push(e);
+      var l = lk(p[0]); (LOOSE[l] = LOOSE[l] || []).push(e);
+    });
+  }
   function find(tok) {
     var e = MAP[nk(tok)]; if (e) return e;
     var L = LOOSE[lk(tok)]; return L && L.length === 1 ? L[0] : null;
@@ -367,5 +377,5 @@
   }
   function sameRoot(e) { return e.root ? LIST.filter(function (x) { return x.root === e.root && x.key !== e.key; }) : []; }
 
-  window.WORDS = { list: LIST, map: MAP, nk: nk, lk: lk, find: find, search: search, sameRoot: sameRoot };
+  window.WORDS = { list: LIST, map: MAP, nk: nk, lk: lk, find: find, search: search, sameRoot: sameRoot, add: add };
 })();

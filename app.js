@@ -76,6 +76,15 @@
   // ── কার্ড ────────────────────────────────────────────
   function catName(id) { var c = CATS.filter(function (x) { return x.id === id; })[0]; return c ? c.name : ""; }
 
+  var TAGTXT = { sahih: "সহীহ হাদিসে প্রমাণিত", both: "সহীহ হাদিসে প্রমাণিত", hanafi: "হানাফিরা বেশি অনুসরণ করে" };
+  function tagBadges(d) {
+    if (!d.tag) return "";
+    var h = "";
+    if (d.tag === "sahih" || d.tag === "both") h += '<span class="tag sh">সহীহ হাদিস ভিত্তিক</span>';
+    if (d.tag === "hanafi" || d.tag === "both") h += '<span class="tag hn">হানাফিরা বেশি অনুসরণ করে</span>';
+    if (d.tag === "sahih") h += '<span class="tag sf">সালাফিরা বেশি অনুসরণ করে</span>';
+    return h;
+  }
   function cardHTML(d) {
     var words = wordGrid(d);
     var saved = isSaved(d.id);
@@ -85,6 +94,7 @@
       '<span class="tag ok">উদ্দেশ্য: ' + esc(d.purpose) + '</span>' +
       '<span class="tag">' + esc(catName(d.cat)) + '</span>' +
       (d.grade ? '<span class="tag">' + esc(d.grade) + '</span>' : '') +
+      tagBadges(d) +
       '</div></div>' +
       '<div class="card-b">' +
       '<p class="ar-full" dir="rtl" lang="ar">' + esc(d.ar) + '</p>' +
@@ -92,6 +102,7 @@
       '<div class="words" dir="rtl" lang="ar">' + words + '</div>' +
       '<div class="tr"><p class="pl">পূর্ণ অনুবাদ</p><p class="t">' + esc(d.tr) + '</p></div>' +
       '<div class="tl"><p class="pl">বাংলা উচ্চারণ (সহায়ক)</p><p>' + esc(d.tl) + '</p></div>' +
+      (d.note ? '<div class="note"><p class="k">মাজহাব ও সূত্রের নোট</p><p>' + esc(d.note) + '</p></div>' : '') +
       '<div class="meta"><div><p class="k">কখন পড়বেন</p><p class="v">' + esc(d.when) + '</p></div>' +
       '<div><p class="k">উৎস</p><p class="v">' + esc(d.src) + '</p></div></div>' +
       '<div class="acts">' +
@@ -350,7 +361,7 @@
 
   // ── শব্দে শব্দে অর্থ ─────────────────────────────────
   function wordGrid(d) {
-    var toks = d.ar.split(/\s+/).filter(function (t) { return t && !/^[۝۞]+$/.test(t); });
+    var toks = d.ar.split(/\s+/).map(function (t) { return t.replace(/[،.؛؟]/g, ""); }).filter(function (t) { return t && !/^[۝۞]+$/.test(t); });
     var ok = toks.every(function (t) { return window.WORDS.find(t); });
     if (!ok) {
       return d.parts.map(function (p) {
@@ -364,14 +375,14 @@
   }
 
   function hasWord(d, e) {
-    return d.ar.split(/\s+/).some(function (t) { var f = window.WORDS.find(t); return f && f.key === e.key; });
+    return d.ar.split(/\s+/).some(function (t) { var f = window.WORDS.find(t.replace(/[،.؛؟]/g, "")); return f && f.key === e.key; });
   }
   function hasRoot(d, root) {
-    return d.ar.split(/\s+/).some(function (t) { var f = window.WORDS.find(t); return f && f.root === root; });
+    return d.ar.split(/\s+/).some(function (t) { var f = window.WORDS.find(t.replace(/[،.؛؟]/g, "")); return f && f.root === root; });
   }
   function wordLine(d, e) {
     var ar = d.ar.split(/\s+/).map(function (t) {
-      var f = window.WORDS.find(t);
+      var f = window.WORDS.find(t.replace(/[،.؛؟]/g, ""));
       return f && f.key === e.key ? '<mark class="hl">' + esc(t) + "</mark>" : esc(t);
     }).join(" ");
     return '<a class="oc wd" href="#/d/' + esc(d.id) + '"><p class="ao" dir="rtl" lang="ar">' + ar + '</p><p class="n">' + esc(d.title) + '</p><p class="s">' + esc(d.tr.length > 140 ? d.tr.slice(0, 140) + "…" : d.tr) + '</p></a>';
@@ -409,7 +420,15 @@
       var ocrMode = !!(OCR && OCR.q === q);
       var wordHits = ocrMode ? [] : window.WORDS.search(q);
       var wordHTML = wordHits.length ? '<div class="wsec"><h2 class="ask">শব্দের অর্থ</h2>' + wordHits.slice(0, 3).map(function (e) { return wordBlock(e, false); }).join("") + (wordHits.length > 3 ? '<div class="others"><h3>এই ধরনের আরও শব্দ</h3><div class="og">' + wordHits.slice(3).map(function (e) { return '<a class="oc" href="#/w/' + encodeURIComponent(e.key) + '"><p class="ao" dir="rtl" lang="ar">' + esc(e.ar) + '</p><p class="n">' + esc(e.bn) + '</p></a>'; }).join("") + '</div></div>' : "") + '</div>' : "";
-      var r = ocrMode ? OCR.ranked.slice(0, 4) : window.NDSearch.search(INDEX, q, 4);
+      var r = ocrMode ? OCR.ranked.slice(0, 4) : window.NDSearch.search(INDEX, q, 8);
+      // প্রায় সমান মিল হলে সহীহ হাদিসের দোয়া আগে, হানাফি-অনুসৃত পরে
+      var TR = { sahih: 0, both: 1, hanafi: 2 };
+      r = r.map(function (x, i) { return { x: x, i: i }; }).sort(function (a, b) {
+        var ba = Math.round(a.x.score / 0.05), bb = Math.round(b.x.score / 0.05);
+        if (ba !== bb) return bb - ba;
+        var ta = TR[a.x.d.tag] === undefined ? 1 : TR[a.x.d.tag], tb = TR[b.x.d.tag] === undefined ? 1 : TR[b.x.d.tag];
+        return ta - tb || a.i - b.i;
+      }).map(function (o) { return o.x; }).slice(0, 4);
       var top = r[0];
       if (wordHits.length && (!top || top.score < 0.5)) {
         box.innerHTML = wordHTML;
@@ -443,10 +462,39 @@
     bindCard(main);
   }
 
-  function viewBrowse() {
-    main.innerHTML = '<div class="wrap page"><h1>সব দোয়া</h1>' + CATS.map(function (c) {
-      var list = DUAS.filter(function (d) { return d.cat === c.id; });
-      return '<section class="cat"><h2>' + esc(c.name) + ' <span class="small">(' + bn(list.length) + 'টি)</span></h2><div class="og">' + list.map(function (d) { return miniHTML(d); }).join("") + '</div></section>';
+  var GRP_ORDER = ["তাকবীর", "সানা (শুরুর দোয়া)", "তাআউয ও বিসমিল্লাহ", "কিরাত (সূরা)", "রুকু ও সিজদার দোয়া", "রুকু থেকে ওঠার পর", "দুই সিজদার মাঝের দোয়া", "তাশাহহুদ ও দরূদ", "সালামের আগের দোয়া", "সালাম", "সালামের পর", "বিতর ও কুনূত", "বিশেষ নামাজের দোয়া", "আযান ও জামাত"];
+  var FILTERS = [["all", "সব"], ["sahih", "সহীহ হাদিস"], ["hanafi", "হানাফি"]];
+  function passFilter(d, f) {
+    if (f === "sahih") return d.tag === "sahih" || d.tag === "both";
+    if (f === "hanafi") return d.tag === "hanafi" || d.tag === "both";
+    return true;
+  }
+  function sortList(list) {
+    // সহীহ হাদিসের দোয়া আগে, হানাফি-অনুসৃত (শুধু) পরে; গ্রুপের ক্রম বজায় রেখে
+    return list.map(function (d, i) { return { d: d, i: i }; }).sort(function (a, b) {
+      var ga = GRP_ORDER.indexOf(a.d.grp), gb = GRP_ORDER.indexOf(b.d.grp);
+      ga = ga < 0 ? 99 : ga; gb = gb < 0 ? 99 : gb;
+      if (ga !== gb) return ga - gb;
+      var ra = a.d.tag === "hanafi" ? 1 : 0, rb = b.d.tag === "hanafi" ? 1 : 0;
+      return ra - rb || a.i - b.i;
+    }).map(function (x) { return x.d; });
+  }
+  function miniTag(d) { return d.tag === "hanafi" ? "হানাফিরা বেশি অনুসরণ করে" : d.tag === "both" ? "সহীহ · সব মাজহাবে" : d.tag === "sahih" ? "সহীহ হাদিস" : ""; }
+  function viewBrowse(f) {
+    f = f || "all";
+    var bar = '<div class="langsw filt" role="group" aria-label="ফিল্টার">' + FILTERS.map(function (x) {
+      return '<a class="chip' + (x[0] === f ? ' on' : '') + '" href="#/browse' + (x[0] === "all" ? "" : "/" + x[0]) + '"' + (x[0] === f ? ' aria-current="true"' : '') + '>' + x[1] + '</a>';
+    }).join(" ") + '</div>';
+    main.innerHTML = '<div class="wrap page"><h1>সব দোয়া</h1>' + bar + CATS.map(function (c) {
+      var list = sortList(DUAS.filter(function (d) { return d.cat === c.id && passFilter(d, f); }));
+      if (!list.length) return "";
+      var out = '<section class="cat"><h2>' + esc(c.name) + ' <span class="small">(' + bn(list.length) + 'টি)</span></h2>', last = null;
+      list.forEach(function (d) {
+        if (d.grp && d.grp !== last) { out += (last !== null ? '</div>' : '') + '<h3 class="grp">' + esc(d.grp) + '</h3><div class="og">'; last = d.grp; }
+        else if (!d.grp && last !== "") { out += (last !== null ? '</div>' : '') + '<div class="og">'; last = ""; }
+        out += miniHTML(d, miniTag(d));
+      });
+      return out + '</div></section>';
     }).join("") + '</div>';
   }
 
@@ -521,7 +569,7 @@
     if (name === "s") { cur = "home"; viewHome(decodeURIComponent(arg)); }
     else if (name === "d") { cur = "browse"; viewDetail(arg); }
     else if (name === "w") { cur = "home"; viewWord(arg); }
-    else if (name === "browse") viewBrowse();
+    else if (name === "browse") viewBrowse(arg);
     else if (name === "namaz") viewNamaz();
     else if (name === "saved") viewSaved();
     else if (name === "tasbih") viewTasbih(arg);

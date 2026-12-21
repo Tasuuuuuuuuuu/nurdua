@@ -182,3 +182,15 @@ a.w:hover, a.w:focus-visible { background: var(--soft); transform: translateY(-2
 mark.hl { background: rgba(212,170,60,.35); color: inherit; border-radius: 6px; padding: 0 4px; }
 .oc.wd .s { line-height: 1.6; }
 .wsec { margin-bottom: 28px; }
+
+/* ট্যাগ ও নোট */
+.tag.sh { background: var(--soft); color: var(--primary); border-color: var(--primary); font-weight: 600; }
+.tag.hn { background: #FBF1DC; color: #7A5200; border-color: #D9B25F; font-weight: 600; }
+.tag.sf { background: var(--soft); color: var(--primary); }
+[data-theme="dark"] .tag.hn { background: #3A2E12; color: #F0CF86; border-color: #8A6A22; }
+.note { margin: 18px 0; padding: 12px 16px; border-left: 4px solid var(--primary); background: var(--soft); border-radius: 0 12px 12px 0; line-height: 1.8; }
+.note .k { font-weight: 700; margin: 0 0 4px; font-size: 14.5px; }
+.note p:last-child { margin: 0; }
+.filt { display: flex; gap: 8px; margin: 12px 0 18px; flex-wrap: wrap; }
+.chip.on { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+h3.grp { margin: 22px 0 10px; font-size: 18px; color: var(--primary); }
