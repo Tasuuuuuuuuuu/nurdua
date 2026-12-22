@@ -82,6 +82,7 @@
   function tagBadges(d) {
     if (!d.tag) return "";
     var h = "";
+    if (d.tag === "quran") h += '<span class="tag sh">কুরআনের আয়াত</span><span class="tag sf">সব মাজহাবে প্রচলিত</span>';
     if (d.tag === "sahih" || d.tag === "both" || d.tag === "all") h += '<span class="tag sh">সহীহ হাদিস ভিত্তিক</span>';
     if (d.tag === "all") h += '<span class="tag sf">সব মাজহাবে প্রচলিত</span>';
     if (d.tag === "hanafi" || d.tag === "both") h += '<span class="tag hn">হানাফিরা বেশি অনুসরণ করে</span>';
@@ -425,7 +426,7 @@
       var wordHTML = wordHits.length ? '<div class="wsec"><h2 class="ask">শব্দের অর্থ</h2>' + wordHits.slice(0, 3).map(function (e) { return wordBlock(e, false); }).join("") + (wordHits.length > 3 ? '<div class="others"><h3>এই ধরনের আরও শব্দ</h3><div class="og">' + wordHits.slice(3).map(function (e) { return '<a class="oc" href="#/w/' + encodeURIComponent(e.key) + '"><p class="ao" dir="rtl" lang="ar">' + esc(e.ar) + '</p><p class="n">' + esc(e.bn) + '</p></a>'; }).join("") + '</div></div>' : "") + '</div>' : "";
       var r = ocrMode ? OCR.ranked.slice(0, 4) : window.NDSearch.search(INDEX, q, 8);
       // প্রায় সমান মিল হলে সহীহ হাদিসের দোয়া আগে, হানাফি-অনুসৃত পরে
-      var TR = { sahih: 0, both: 1, all: 1, hanafi: 2 };
+      var TR = { sahih: 0, quran: 0, both: 1, all: 1, hanafi: 2 };
       r = r.map(function (x, i) { return { x: x, i: i }; }).sort(function (a, b) {
         var ba = Math.round(a.x.score / 0.05), bb = Math.round(b.x.score / 0.05);
         if (ba !== bb) return bb - ba;
@@ -465,11 +466,11 @@
     bindCard(main);
   }
 
-  var GRP_ORDER = ["তাকবীর", "সানা (শুরুর দোয়া)", "তাআউয ও বিসমিল্লাহ", "কিরাত (সূরা)", "রুকু ও সিজদার দোয়া", "রুকু থেকে ওঠার পর", "দুই সিজদার মাঝের দোয়া", "তাশাহহুদ ও দরূদ", "সালামের আগের দোয়া", "সালাম", "সালামের পর", "বিতর ও কুনূত", "বিশেষ নামাজের দোয়া", "আযান ও জামাত", "জানাযা ও কবর", "বিপদ ও কষ্ট", "বৃষ্টি", "রমযান ও হজ্জ", "সকাল-সন্ধ্যার যিকর", "ঘুম ও জাগরণ", "পবিত্রতা ও খাওয়া", "মসজিদ", "সফর", "অসুস্থতা ও দুশ্চিন্তা", "দৈনন্দিন অন্যান্য"];
+  var GRP_ORDER = ["তাকবীর", "সানা (শুরুর দোয়া)", "তাআউয ও বিসমিল্লাহ", "কিরাত (সূরা)", "রুকু ও সিজদার দোয়া", "রুকু থেকে ওঠার পর", "দুই সিজদার মাঝের দোয়া", "তাশাহহুদ ও দরূদ", "সালামের আগের দোয়া", "সালাম", "সালামের পর", "বিতর ও কুনূত", "বিশেষ নামাজের দোয়া", "আযান ও জামাত", "জানাযা ও কবর", "বিপদ ও কষ্ট", "বৃষ্টি", "রমযান ও হজ্জ", "সকাল-সন্ধ্যার যিকর", "ঘুম ও জাগরণ", "পবিত্রতা ও খাওয়া", "মসজিদ", "সফর", "অসুস্থতা ও দুশ্চিন্তা", "দৈনন্দিন অন্যান্য", "কুরআনের দোয়া"];
   var FILTERS = [["all", "সব"], ["sahih", "সহীহ হাদিস"], ["hanafi", "হানাফি"]];
   function passFilter(d, f) {
-    if (f === "sahih") return d.tag === "sahih" || d.tag === "both" || d.tag === "all";
-    if (f === "hanafi") return d.tag === "hanafi" || d.tag === "both" || d.tag === "all";
+    if (f === "sahih") return d.tag === "sahih" || d.tag === "both" || d.tag === "all" || d.tag === "quran";
+    if (f === "hanafi") return d.tag === "hanafi" || d.tag === "both" || d.tag === "all" || d.tag === "quran";
     return true;
   }
   function sortList(list) {
@@ -482,7 +483,7 @@
       return ra - rb || a.i - b.i;
     }).map(function (x) { return x.d; });
   }
-  function miniTag(d) { return d.tag === "hanafi" ? "হানাফিরা বেশি অনুসরণ করে" : d.tag === "all" ? "সহীহ · সব মাজহাবে" : d.tag === "both" ? "সহীহ · সব মাজহাবে" : d.tag === "sahih" ? "সহীহ হাদিস" : ""; }
+  function miniTag(d) { return d.tag === "hanafi" ? "হানাফিরা বেশি অনুসরণ করে" : d.tag === "quran" ? "কুরআনের আয়াত" : d.tag === "all" ? "সহীহ · সব মাজহাবে" : d.tag === "both" ? "সহীহ · সব মাজহাবে" : d.tag === "sahih" ? "সহীহ হাদিস" : ""; }
   function viewBrowse(f) {
     f = f || "all";
     var bar = '<div class="langsw filt" role="group" aria-label="ফিল্টার">' + FILTERS.map(function (x) {
