@@ -10,6 +10,8 @@
   };
 
   var DUAS = window.DUAS, CATS = window.CATS;
+  // বাংলা উচ্চারণ: আরবি হরকত থেকে নিয়ম মেনে তৈরি (হাতে লেখা tlx থাকলে সেটি)
+  DUAS.forEach(function (d) { d.tl0 = d.tl; d.tl = d.tlx || window.NDTranslit(d.ar); });
   var BYID = {}; DUAS.forEach(function (d) { BYID[d.id] = d; });
   var INDEX = window.NDSearch.buildIndex(DUAS);
   var main = document.getElementById("main");
