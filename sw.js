@@ -1,6 +1,6 @@
 /* নূর দোয়া — অফলাইন সাপোর্ট */
-var VERSION = "nd-v7";
-var CORE = ["./", "index.html", "style.css", "app.js", "data.js", "data2.js", "data3.js", "data4.js", "data5.js", "words.js", "words2.js", "words3.js", "words4.js", "search.js", "translit.js", "icon.svg", "manifest.webmanifest"];
+var VERSION = "nd-v8";
+var CORE = ["./", "index.html", "style.css", "app.js", "data.js", "data2.js", "data3.js", "data4.js", "data5.js", "words.js", "words2.js", "words3.js", "words4.js", "search.js", "translit.js", "names.js", "icon.svg", "manifest.webmanifest"];
 
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(VERSION).then(function (c) { return c.addAll(CORE); }).then(function () { return self.skipWaiting(); }));

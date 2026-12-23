@@ -516,6 +516,33 @@
       }).join("") + '</ol></div>';
   }
 
+  function viewNames() {
+    var TLN = window.NAMES_TL || {};
+    var items = window.NAMES.map(function (n, i) {
+      var tl = TLN[i] || window.NDTranslit(n[0]);
+      return { i: i, ar: n[0], bn: n[1], tl: tl, pair: n[2] };
+    });
+    function card(x) {
+      return '<li class="ncard"><span class="nn">' + (x.i + 1) + '</span><div class="nb"><div class="na" dir="rtl" lang="ar">' + esc(x.ar) + '</div><div class="nt">' + esc(x.tl) + '</div><div class="nm">' + esc(x.bn) + '</div>' + (x.pair ? '<span class="tag">জোড়া নাম — নিচের নোট দেখুন</span>' : '') + '</div></li>';
+    }
+    main.innerHTML = '<div class="wrap page"><h1>আল্লাহর সুন্দর নামসমূহ (আসমাউল হুসনা)</h1>' +
+      '<p class="na allah" dir="rtl" lang="ar">اللّٰهُ</p><p class="lead" style="margin-left:0">"আল্লাহ" — সর্বোচ্চ ও সব গুণের অধিকারী সত্তার নাম। নিচে প্রচলিত ৯৯টি নাম অর্থসহ। বাংলা, আরবি বা অর্থ লিখে খুঁজুন।</p>' +
+      '<input id="nsearch" class="nsearch" type="search" placeholder="নাম বা অর্থ খুঁজুন (যেমন: ক্ষমা, রাহমান)" aria-label="নাম খুঁজুন"><ul class="nlist" id="nlist"></ul>' +
+      '<div class="note"><b>জরুরি নোট:</b> সহীহ বুখারী (৭৩৯২) ও সহীহ মুসলিম (২৬৭৭)-এ আছে, আল্লাহর ৯৯টি নাম আছে; যে তা সংরক্ষণ/আয়ত্ত করবে সে জান্নাতে যাবে। কিন্তু ৯৯টি নামের নির্দিষ্ট তালিকা সহীহ হাদিসে নেই। প্রচলিত তালিকাটি তিরমিযী (৩৫০৭)-এর বর্ণনা ও আলেমদের সংকলনভিত্তিক, আর ওই বর্ণনার তালিকাংশ দুর্বল বলে পরিচিত; তালিকায় আলেমদের মধ্যে কিছু নামে মতভেদ আছে। আল্লাহর নাম ৯৯টিতেই সীমিত নয়। "জোড়া নাম" (যেমন কাবিদ-বাসিত, খাফিদ-রাফি, মুইয্য-মুযিল, মুকাদ্দিম-মুআখখির, মানি, দার্র-নাফি) সম্পর্কে অনেক আলেমের মত হলো, এগুলো একসাথে জোড়ায় বলা উচিত, এককভাবে নাম ধরে ডাকা নয়। এই তালিকা ও অর্থ কোনো আলেম দিয়ে যাচাই করে নিন।</div></div>';
+    var list = document.getElementById("nlist"), box = document.getElementById("nsearch");
+    function render(q) {
+      q = (q || "").trim();
+      var qa = window.NDSearch ? window.NDSearch.stripMarks(q) : q;
+      var rs = !q ? items : items.filter(function (x) {
+        return x.bn.indexOf(q) >= 0 || x.tl.indexOf(q) >= 0 || (qa && window.NDSearch.stripMarks(x.ar).indexOf(qa) >= 0) ||
+          (window.NDSearch && window.NDSearch.skeleton(q).length > 1 && window.NDSearch.skeleton(x.tl).indexOf(window.NDSearch.skeleton(q)) >= 0);
+      });
+      list.innerHTML = rs.length ? rs.map(card).join("") : '<li class="empty">কিছু পাওয়া যায়নি।</li>';
+    }
+    render("");
+    box.addEventListener("input", function () { render(box.value); });
+  }
+
   function viewSaved() {
     var ids = savedList().filter(function (i) { return BYID[i]; });
     main.innerHTML = '<div class="wrap page"><h1>সংরক্ষিত দোয়া</h1>' + (ids.length
@@ -575,6 +602,7 @@
     else if (name === "w") { cur = "home"; viewWord(arg); }
     else if (name === "browse") viewBrowse(arg);
     else if (name === "namaz") viewNamaz();
+    else if (name === "names") viewNames();
     else if (name === "saved") viewSaved();
     else if (name === "tasbih") viewTasbih(arg);
     else { cur = "home"; viewHome(""); }
